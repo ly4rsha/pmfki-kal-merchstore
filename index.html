@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PMFKI-KAL MerchStore — UMSKAL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation Bar -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand-logo" aria-label="PMFKI-KAL MerchStore Home">
+        <span class="brand-badge">PMFKI-KAL</span>
+        <span class="brand-title">MerchStore</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary Store Navigation">
+        <button type="button" class="nav-pill is-active" data-view-trigger="shop" onclick="switchView('shop')">
+          Order Merch
+        </button>
+        <button type="button" class="nav-pill" data-view-trigger="track" onclick="switchView('track')">
+          Track Order
+        </button>
+        <button type="button" class="nav-pill" onclick="openSizeCalculatorModal()">
+          Size Calculator
+        </button>
+        <button type="button" class="nav-pill" onclick="openAiChatModal()">
+          Chat with AI
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="theme-toggle-btn" class="icon-btn" onclick="toggleTheme()" aria-label="Toggle Theme">
+          <span id="theme-label">Dark Mode</span>
+        </button>
+        <button type="button" class="cart-btn" onclick="openCartDrawer()" aria-label="Open Shopping Cart">
+          <span>Cart</span>
+          <span id="cart-count" class="cart-badge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Storefront Container -->
+  <main id="top" class="container main-content">
+    <!-- Hero & Pre-Order Batch Status -->
+    <section class="hero-card" aria-labelledby="hero-heading">
+      <div class="hero-copy">
+        <div class="batch-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>BATCH 01 PRE-ORDER</span>
+          <span aria-hidden="true">•</span>
+          <span id="batch-countdown">05D 14H 22M</span>
+        </div>
+        <h1 id="hero-heading">
+          PMFKI-KAL <span class="accent-text">MerchStore</span>
+        </h1>
+        <p class="hero-subtitle">
+          Official merchandise for Faculty of Computing and Informatics students. Made to order batch production with fast campus pickup. Open for everyone
+        </p>
+      </div>
+
+      <div class="hero-logo-slot" aria-label="Faculty of Computing and Informatics Logo">
+        <img id="faculty-logo-img" src="fki_logo.jpeg" alt="Faculty of Computing and Informatics Logo" onerror="this.style.display='none'; document.getElementById('faculty-logo-placeholder').style.display='flex';" />
+        <div id="faculty-logo-placeholder" class="photo-fallback" style="display: none;">
+          <strong>Faculty Logo</strong><br/>Save logo as <code>fki_logo.jpeg</code> in <code>merchstore</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 1: Product Catalogue -->
+    <section id="view-shop" class="view-panel" aria-label="Product Catalogue">
+      <div class="toolbar-row">
+        <div id="category-filters" class="filter-group" role="group" aria-label="Filter by Category"></div>
+        <div class="sort-group">
+          <label for="sort-select" class="sr-only">Sort products</label>
+          <select id="sort-select" class="select-control" onchange="renderProducts()">
+            <option value="popular">Sort: Popular</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="rating">Highest Rated</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="product-grid" class="product-grid"></div>
+    </section>
+
+    <!-- View 2: Order Status Tracker -->
+    <section id="view-track" class="view-panel is-hidden" aria-label="Order Status Tracker">
+      <div class="surface-card">
+        <div class="section-header">
+          <h2>Track Your Order</h2>
+          <p>Test with sample order <code class="inline-code">PMFKI-2026-104</code> or enter an order ID placed during this session.</p>
+        </div>
+
+        <div class="search-row">
+          <input id="track-order-input" type="text" class="input-control mono-input"
+            value="PMFKI-2026-104" placeholder="Enter Order ID (e.g. PMFKI-2026-104)" />
+          <button type="button" class="btn btn-primary" onclick="trackOrderLookup()">
+            Track Order
+          </button>
+        </div>
+
+        <div id="track-order-result" class="tracker-output"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>PMFKI-KAL MerchStore • Persatuan Mahasiswa Fakulti Komputeran dan Informatik (UMSKAL)</p>
+      <p class="footer-meta">For educational purposes @ Universiti Malaysia Sabah • IE12103 E-Commerce Prototype</p>
+    </div>
+  </footer>
+
+  <!-- Product Detail, Size, Customization & Reviews Modal -->
+  <div id="product-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="product-modal-title" class="modal-eyebrow">PRODUCT DETAILS &amp; REVIEWS</span>
+        <button type="button" class="close-btn" onclick="closeProductModal()">Close</button>
+      </div>
+      <div id="product-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Size Calculator & Size Guide Pop-Up Modal -->
+  <div id="size-guide-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="size-guide-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="size-guide-title" class="modal-eyebrow">SIZE CALCULATOR &amp; SIZE GUIDE</span>
+        <button type="button" class="close-btn" onclick="closeSizeCalculatorModal()">Close</button>
+      </div>
+      <div id="size-guide-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Chat with AI Pop-Up Modal -->
+  <div id="ai-chat-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="ai-chat-modal-title">
+    <div class="modal-card ai-popup-card">
+      <div class="modal-header">
+        <span id="ai-chat-modal-title" class="modal-eyebrow">CHAT WITH AI MERCH ASSISTANT</span>
+        <button type="button" class="close-btn" onclick="closeAiChatModal()">Close</button>
+      </div>
+      <div class="modal-body">
+        <p class="hero-subtitle">Ask about budgets (e.g. "under RM80"), jerseys, jackets, lanyards, or sizing.</p>
+
+        <div class="quick-prompts" role="group" aria-label="Sample AI Prompts">
+          <button type="button" class="chip-btn" onclick="sendAiPrompt('Starter pack under RM75')">
+            Starter under RM75
+          </button>
+          <button type="button" class="chip-btn" onclick="sendAiPrompt('Bundle jersey and lanyard')">
+            Jersey + Lanyard
+          </button>
+          <button type="button" class="chip-btn" onclick="sendAiPrompt('Jacket for presentation')">
+            Event Jacket
+          </button>
+        </div>
+
+        <div id="ai-chat-log" class="ai-chat-log" aria-live="polite"></div>
+
+        <form class="search-row" onsubmit="handleAiChatSubmit(event)">
+          <label for="ai-prompt-input" class="sr-only">Message AI Assistant</label>
+          <input id="ai-prompt-input" type="text" class="input-control"
+            placeholder="e.g. FKI jersey and lanyard under RM80..." />
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Over Shopping Cart & Fast One-Page Checkout Drawer -->
+  <div id="cart-drawer" class="drawer-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <h2 id="cart-drawer-title">Your Cart &amp; Checkout</h2>
+        <button type="button" class="close-btn" onclick="closeCartDrawer()">Close</button>
+      </div>
+
+      <div id="cart-items-list" class="cart-items"></div>
+      <div id="cart-summary" class="cart-summary"></div>
+
+      <form id="checkout-form" class="checkout-form" onsubmit="placeOrder(event)">
+        <h3>Fast One-Page Campus Checkout</h3>
+        <label class="field-group">
+          <span>Full Name</span>
+          <input id="checkout-name" type="text" class="input-control" required placeholder="e.g. Nurul Aisyah" />
+        </label>
+        <label class="field-group">
+          <span>UMSKAL Matric / Staff ID</span>
+          <input id="checkout-matric" type="text" class="input-control mono-input" required placeholder="e.g. BI24110001" />
+        </label>
+        <label class="field-group">
+          <span>Campus Pickup Location</span>
+          <select id="checkout-pickup" class="select-control">
+            <option value="Student Lounge">Student Lounge</option>
+            <option value="Wisma Zas">Wisma Zas</option>
+            <option value="Cafeteria">Cafeteria</option>
+          </select>
+        </label>
+        <label class="field-group">
+          <span>Payment Method</span>
+          <select id="checkout-payment" class="select-control">
+            <option value="DuitNow QR">DuitNow QR</option>
+            <option value="TNG eWallet / MAE">TNG eWallet / MAE</option>
+            <option value="FPX Online Banking">FPX Online Banking</option>
+          </select>
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">
+          Place Pre-Order
+        </button>
+      </form>
+
+      <div id="order-receipt-box" class="receipt-box is-hidden"></div>
+    </div>
+  </div>
+
+  <!-- Added to Cart Toast Pop-up -->
+  <div id="cart-toast" class="cart-toast is-hidden" role="status" aria-live="polite">
+    Added to your cart
+  </div>
+
+  <script>
+    const PRODUCT_IMAGES = {
+      'fki-lympics-jersey': 'fkilympic-jersey.jpeg',
+      'fki-kal-jersey': 'student_jersey.jpeg',
+      'bundle-jersey-lanyard': 'bundle.jpeg',
+      'corporate-jacket': 'corporate_jacket.jpeg',
+      'varsity-jacket': 'varsity.jpeg',
+      'lanyard-nametag': 'lanyard_nametag.jpeg'
+    };
+
+    const SIZE_CHART = [
+      { size: 'XS', chestIn: 36, lengthIn: 25, maxWeightKg: 50 },
+      { size: 'S',  chestIn: 38, lengthIn: 26, maxWeightKg: 58 },
+      { size: 'M',  chestIn: 40, lengthIn: 27, maxWeightKg: 68 },
+      { size: 'L',  chestIn: 42, lengthIn: 28, maxWeightKg: 78 },
+      { size: 'XL', chestIn: 44, lengthIn: 29, maxWeightKg: 90 },
+      { size: '2XL',chestIn: 46, lengthIn: 30, maxWeightKg: 110 }
+    ];
+
+    const PRODUCTS = [
+      {
+        id: 'fki-lympics-jersey',
+        name: 'FKI Lympics 2026 Jersey',
+        category: 'Faculty Jersey',
+        price: 38.00,
+        popularity: 94,
+        rating: 4.9,
+        reviewCount: 34,
+        hasSizes: true,
+        customizable: true,
+        tagLabel: 'LYMPICS 2026',
+        tags: ['jersey', 'lympics', 'sport', 'outfit'],
+        description: 'Breathable athletic jersey for FKI Lympics with optional custom name & matric print.',
+        reviews: [
+          { user: 'Aiman • BI24110045', rating: 5, date: '2 days ago', comment: 'Kain ringan & selesa untuk acara sukan FKI Lympics. Custom nama pun kemas!' },
+          { user: 'Dina • BI24110019', rating: 5, date: '5 days ago', comment: 'Saiz M fit nice saja, warna nampak sharp.' }
+        ]
+      },
+      {
+        id: 'fki-kal-jersey',
+        name: 'FKI-KAL Student Jersey',
+        category: 'Faculty Jersey',
+        price: 45.00,
+        popularity: 98,
+        rating: 4.9,
+        reviewCount: 48,
+        hasSizes: true,
+        customizable: true,
+        tagLabel: 'FACULTY JERSEY',
+        tags: ['jersey', 'starter', 'lab', 'outfit'],
+        description: 'Official FKI-KAL student jersey for lab sessions, faculty events, and daily campus wear.',
+        reviews: [
+          { user: 'Luqman • BI23110103', rating: 5, date: '4 days ago', comment: 'Selesa dipakai seharian di FKI Labuan, potongan kemas.' },
+          { user: 'Farah • BI24110067', rating: 5, date: '1 week ago', comment: 'Fabric cool and breathable even during afternoon lab classes.' }
+        ]
+      },
+      {
+        id: 'bundle-jersey-lanyard',
+        name: 'Bundle Lanyard & Jersey',
+        category: 'Study & Tech Kits',
+        price: 55.00,
+        popularity: 96,
+        rating: 4.9,
+        reviewCount: 39,
+        hasSizes: true,
+        customizable: true,
+        tagLabel: 'COMBO BUNDLE',
+        tags: ['bundle', 'combo', 'starter', 'jersey', 'lanyard'],
+        description: 'Value bundle pairing the FKI-KAL Student Jersey with the official faculty lanyard.',
+        reviews: [
+          { user: 'Amira • BI24110082', rating: 5, date: '3 days ago', comment: 'Jimat beli combo jersey + lanyard, senang terus pakai masuk kelas.' }
+        ]
+      },
+      {
+        id: 'corporate-jacket',
+        name: 'Corporate Jacket',
+        category: 'Corporate & Varsity Jackets',
+        price: 68.00,
+        popularity: 89,
+        rating: 4.8,
+        reviewCount: 27,
+        hasSizes: true,
+        customizable: true,
+        tagLabel: 'CORPORATE',
+        tags: ['corporate', 'jacket', 'formal', 'event'],
+        description: 'Structured corporate jacket with UMS & Faculty logos for presentations and official duties.',
+        reviews: [
+          { user: 'Harith • BI22110031', rating: 5, date: '6 days ago', comment: 'Nampak formal dan kemas untuk presentation & tugasan rasmi.' }
+        ]
+      },
+      {
+        id: 'varsity-jacket',
+        name: 'Varsity Jacket',
+        category: 'Corporate & Varsity Jackets',
+        price: 120.00,
+        popularity: 93,
+        rating: 4.9,
+        reviewCount: 31,
+        hasSizes: true,
+        customizable: true,
+        tagLabel: 'VARSITY 25/26',
+        tags: ['varsity', 'jacket', 'cotton', 'outfit'],
+        description: '50% cotton, 50% polyester varsity jacket with contrast sleeves and FKI Society crest.',
+        reviews: [
+          { user: 'Syafiqah • BK23110019', rating: 5, date: '2 days ago', comment: 'Kualiti jaket tebal & kemas, berbaloi untuk koleksi FKI.' }
+        ]
+      },
+      {
+        id: 'lanyard-nametag',
+        name: 'Lanyard & Nametag',
+        category: 'Lanyards & Accessories',
+        price: 27.00,
+        popularity: 95,
+        rating: 4.9,
+        reviewCount: 44,
+        hasSizes: false,
+        customizable: true,
+        tagLabel: 'LANYARD & TAG',
+        tags: ['lanyard', 'nametag', 'starter', 'campus'],
+        description: 'Woven FKI lanyard paired with student/staff nametag for everyday campus ID.',
+        reviews: [
+          { user: 'Nadia • BI24110008', rating: 5, date: '1 day ago', comment: 'Lanyard tahan lasak dan nametag nampak jelas serta kemas.' }
+        ]
+      }
+    ];
+
+    const ORDERS_DB = {
+      'PMFKI-2026-104': {
+        orderId: 'PMFKI-2026-104',
+        buyerName: 'Aiman Hakim',
+        matricId: 'BI23110012',
+        pickupLocation: 'Student Lounge',
+        total: 45.00,
+        stageIndex: 2
+      }
+    };
+
+    let activeCategory = 'All';
+    let cart = [];
+    let purchasedProductIds = new Set();
+    let activeZoomLevel = 1;
+    let cartToastTimer = null;
+
+    function showAddedToCartToast() {
+      const toast = document.getElementById('cart-toast');
+      if (!toast) return;
+      toast.textContent = 'Added to your cart';
+      toast.classList.remove('is-hidden');
+      clearTimeout(cartToastTimer);
+      cartToastTimer = setTimeout(() => {
+        toast.classList.add('is-hidden');
+      }, 2200);
+    }
+
+    function addCartItem(itemData) {
+      const existing = cart.find(
+        item =>
+          item.id === itemData.id &&
+          item.detailText === itemData.detailText &&
+          item.price === itemData.price
+      );
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        cart.push({
+          ...itemData,
+          quantity: 1
+        });
+      }
+      updateCartBadge();
+      renderCartDrawer();
+      showAddedToCartToast();
+    }
+
+    function updateCartItemQuantity(index, delta) {
+      if (index < 0 || index >= cart.length) return;
+      cart[index].quantity += delta;
+      if (cart[index].quantity <= 0) {
+        cart.splice(index, 1);
+      }
+      updateCartBadge();
+      renderCartDrawer();
+    }
+
+    function handleImageError(imgEl, productId, productName) {
+      const parent = imgEl.parentElement;
+      if (!parent) return;
+      imgEl.remove();
+      const fallback = document.createElement('div');
+      fallback.className = 'photo-fallback';
+      fallback.innerHTML = `<strong>${productName}</strong><br/>Add image to <code>PRODUCT_IMAGES['${productId}']</code> in <code>index.html</code>`;
+      parent.appendChild(fallback);
+    }
+
+    function renderCategoryFilters() {
+      const container = document.getElementById('category-filters');
+      if (!container) return;
+      const categories = ['All', ...new Set(PRODUCTS.map(p => p.category))];
+      container.innerHTML = categories.map(cat => `
+        <button type="button" class="chip-btn ${activeCategory === cat ? 'is-active' : ''}"
+          onclick="selectCategory('${cat.replace(/'/g, "\\'")}')">${cat}</button>
+      `).join('');
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderCategoryFilters();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('product-grid');
+      const sortEl = document.getElementById('sort-select');
+      if (!grid) return;
+
+      let list = activeCategory === 'All'
+        ? [...PRODUCTS]
+        : PRODUCTS.filter(p => p.category === activeCategory);
+
+      const sortBy = sortEl ? sortEl.value : 'popular';
+      if (sortBy === 'price-asc') list.sort((a, b) => a.price - b.price);
+      else if (sortBy === 'price-desc') list.sort((a, b) => b.price - a.price);
+      else if (sortBy === 'rating') list.sort((a, b) => b.rating - a.rating);
+      else list.sort((a, b) => b.popularity - a.popularity);
+
+      grid.innerHTML = list.map(p => {
+        const imgUrl = (PRODUCT_IMAGES[p.id] || '').trim();
+        const safeName = p.name.replace(/'/g, "\\'");
+        const mediaContent = imgUrl
+          ? `<img src="${imgUrl}" alt="${p.name}" onerror="handleImageError(this, '${p.id}', '${safeName}')" />`
+          : `<div class="photo-fallback"><strong>${p.name}</strong><br/>Paste URL or path in <code>PRODUCT_IMAGES['${p.id}']</code></div>`;
+
+        return `
+          <article class="product-card is-clickable" onclick="openProductModal('${p.id}')">
+            <div class="product-media">
+              <span class="product-tag-pill">${p.tagLabel}</span>
+              ${mediaContent}
+            </div>
+            <div class="product-body">
+              <span class="product-category">${p.category}</span>
+              <h3 class="product-title">${p.name}</h3>
+              <p class="product-desc">${p.description}</p>
+              <div class="product-meta-row">
+                <span class="product-price">RM ${p.price.toFixed(2)}</span>
+                <span class="rating-trigger">
+                  <span class="star-icon">★</span> ${p.rating.toFixed(1)} (${p.reviewCount})
+                </span>
+              </div>
+              <div class="product-actions" onclick="event.stopPropagation()">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="quickAdd('${p.id}')">Add to Cart</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="buyNow('${p.id}')">Buy Now</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function quickAdd(productId) {
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (!prod) return;
+      addCartItem({
+        ...prod,
+        detailText: prod.hasSizes ? 'M' : 'One Size'
+      });
+    }
+
+    function removeFromCart(index) {
+      if (index < 0 || index >= cart.length) return;
+      cart.splice(index, 1);
+      updateCartBadge();
+      renderCartDrawer();
+    }
+
+    function buyNow(productId) {
+      quickAdd(productId);
+      openCartDrawer();
+      const checkoutForm = document.getElementById('checkout-form');
+      if (checkoutForm) {
+        checkoutForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      const nameInput = document.getElementById('checkout-name');
+      if (nameInput) {
+        setTimeout(() => nameInput.focus(), 180);
+      }
+    }
+
+    /* Product Details, Size, Custom Print & Reviews Modal */
+    function openProductModal(productId) {
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (!prod) return;
+
+      activeZoomLevel = 1;
+      const imgUrl = (PRODUCT_IMAGES[prod.id] || '').trim();
+      const hasBought = purchasedProductIds.has(prod.id);
+
+      const rightMediaHtml = imgUrl
+        ? `
+          <div class="detail-zoom-frame" onclick="toggleDetailImageZoom()" title="Click image to zoom">
+            <img id="detail-zoom-img" src="${imgUrl}" alt="${escapeHtml(prod.name)}"
+              onerror="handleImageError(this, '${prod.id}', '${escapeHtml(prod.name).replace(/'/g, "\\'")}')" />
+          </div>
+          <div class="detail-zoom-toolbar">
+            <span id="detail-zoom-label" class="footer-meta">Zoom: 100% (Click image to toggle zoom)</span>
+            <div class="zoom-btn-group">
+              <button type="button" class="chip-btn" onclick="adjustDetailZoom(-0.5)">-</button>
+              <button type="button" class="chip-btn" onclick="resetDetailZoom()">Reset</button>
+              <button type="button" class="chip-btn" onclick="adjustDetailZoom(0.5)">+</button>
+            </div>
+          </div>
+        `
+        : `<div class="photo-fallback"><strong>${escapeHtml(prod.name)}</strong><br/>Paste URL or path in <code>PRODUCT_IMAGES['${prod.id}']</code></div>`;
+
+      const sizeSelectHtml = prod.hasSizes ? `
+        <label class="field-group">
+          <span>Select Size</span>
+          <select id="modal-size-select" class="select-control">
+            ${SIZE_CHART.map(s => `<option value="${s.size}" ${s.size === 'M' ? 'selected' : ''}>${s.size} (Chest ${s.chestIn}" • Length ${s.lengthIn}")</option>`).join('')}
+          </select>
+        </label>
+      ` : `<p class="footer-meta">Standard One-Size campus fit.</p>`;
+
+      const customHtml = prod.customizable ? `
+        <label class="calc-addon-row">
+          <input type="checkbox" id="modal-custom-check" onchange="toggleModalCustomInputs()" />
+          <span>Add Custom Name &amp; Matric Print (+RM 5.00)</span>
+        </label>
+        <div id="modal-custom-fields" class="modal-custom-fields is-hidden">
+          <label class="field-group">
+            <span>Print Name</span>
+            <input id="modal-custom-name" type="text" class="input-control" placeholder="e.g. NURUL" />
+          </label>
+          <label class="field-group">
+            <span>Print Matric No.</span>
+            <input id="modal-custom-matric" type="text" class="input-control mono-input" placeholder="e.g. BI24110001" />
+          </label>
+        </div>
+      ` : '';
+
+      const reviewFormHtml = hasBought ? `
+        <form class="review-form" onsubmit="submitProductReview(event, '${prod.id}')">
+          <div class="review-form-title">Verified Buyer Rating &amp; Review</div>
+          <div class="review-form-grid">
+            <label class="field-group">
+              <span>Your Name / Matric</span>
+              <input id="review-author-input" type="text" class="input-control" required placeholder="e.g. Nurul • BI24110001" />
+            </label>
+            <label class="field-group">
+              <span>Rating (Stars)</span>
+              <select id="review-rating-select" class="select-control">
+                <option value="5">5 Stars — Excellent</option>
+                <option value="4">4 Stars — Good</option>
+                <option value="3">3 Stars — Fair</option>
+                <option value="2">2 Stars — Below Average</option>
+                <option value="1">1 Star — Poor</option>
+              </select>
+            </label>
+          </div>
+          <label class="field-group">
+            <span>Review Comment</span>
+            <input id="review-comment-input" type="text" class="input-control" required placeholder="Share fit, fabric, or print quality..." />
+          </label>
+          <button type="submit" class="btn btn-secondary btn-sm">Submit Review</button>
+        </form>
+      ` : `
+        <div class="review-locked-box">
+          <strong>Review Locked:</strong> Only buyers who have placed an order for <strong>${escapeHtml(prod.name)}</strong> can rate and leave a review. Buy or checkout this item first to unlock reviewing.
+        </div>
+      `;
+
+      const reviewsHtml = (prod.reviews || []).map(r => `
+        <div class="review-card">
+          <div class="review-top">
+            <strong>${escapeHtml(r.user)}</strong>
+            <span><span class="star-icon">${'★'.repeat(r.rating)}</span> • ${escapeHtml(r.date)}</span>
+          </div>
+          <p class="review-comment">"${escapeHtml(r.comment)}"</p>
+        </div>
+      `).join('');
+
+      document.getElementById('product-modal-body').innerHTML = `
+        <div class="detail-split-layout">
+          <div class="detail-left-col">
+            <div>
+              <span class="product-category">${escapeHtml(prod.category)}</span>
+              <h3 class="product-title">${escapeHtml(prod.name)}</h3>
+              <p class="product-desc">${escapeHtml(prod.description)}</p>
+            </div>
+            <div class="detail-price-rating">
+              <span class="product-price">RM ${prod.price.toFixed(2)}</span>
+              <span class="rating-inline"><span class="star-icon">★</span> ${prod.rating.toFixed(1)} (${prod.reviewCount} reviews)</span>
+            </div>
+            ${sizeSelectHtml}
+            ${customHtml}
+            <div class="modal-action-row">
+              <button type="button" class="btn btn-secondary" onclick="addCustomizedProductToCart('${prod.id}', false)">
+                Add to Cart
+              </button>
+              <button type="button" class="btn btn-primary" onclick="addCustomizedProductToCart('${prod.id}', true)">
+                Buy Now
+              </button>
+            </div>
+          </div>
+
+          <div class="detail-right-col">
+            ${rightMediaHtml}
+          </div>
+        </div>
+
+        <div class="reviews-section">
+          <h4>Student Reviews &amp; Ratings (${prod.reviews.length})</h4>
+          ${reviewFormHtml}
+          <div class="reviews-list">${reviewsHtml}</div>
+        </div>
+      `;
+
+      document.getElementById('product-modal').classList.remove('is-hidden');
+    }
+
+    function applyDetailZoom() {
+      const img = document.getElementById('detail-zoom-img');
+      const label = document.getElementById('detail-zoom-label');
+      if (img) {
+        img.style.transform = `scale(${activeZoomLevel})`;
+      }
+      if (label) {
+        label.textContent = `Zoom: ${Math.round(activeZoomLevel * 100)}% (Click image to toggle zoom)`;
+      }
+    }
+
+    function toggleDetailImageZoom() {
+      activeZoomLevel = activeZoomLevel > 1 ? 1 : 2;
+      applyDetailZoom();
+    }
+
+    function adjustDetailZoom(delta) {
+      activeZoomLevel = Math.min(3, Math.max(1, Number((activeZoomLevel + delta).toFixed(1))));
+      applyDetailZoom();
+    }
+
+    function resetDetailZoom() {
+      activeZoomLevel = 1;
+      applyDetailZoom();
+    }
+
+    function submitProductReview(event, productId) {
+      event.preventDefault();
+      if (!purchasedProductIds.has(productId)) return;
+
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (!prod) return;
+
+      const author = document.getElementById('review-author-input')?.value.trim() || 'Verified Buyer';
+      const stars = parseInt(document.getElementById('review-rating-select')?.value || '5', 10);
+      const comment = document.getElementById('review-comment-input')?.value.trim() || '';
+      if (!comment) return;
+
+      prod.reviews.unshift({
+        user: author,
+        rating: stars,
+        date: 'Just now',
+        comment
+      });
+      prod.reviewCount += 1;
+      const totalStars = prod.reviews.reduce((sum, item) => sum + item.rating, 0);
+      prod.rating = Number((totalStars / prod.reviews.length).toFixed(1));
+
+      renderProducts();
+      openProductModal(productId);
+    }
+
+    function toggleModalCustomInputs() {
+      const checked = document.getElementById('modal-custom-check')?.checked;
+      const fields = document.getElementById('modal-custom-fields');
+      if (fields) fields.classList.toggle('is-hidden', !checked);
+    }
+
+    function addCustomizedProductToCart(productId, goToPayment = false) {
+      const prod = PRODUCTS.find(p => p.id === productId);
+      if (!prod) return;
+
+      const size = prod.hasSizes
+        ? (document.getElementById('modal-size-select')?.value || 'M')
+        : 'One Size';
+      const isCustom = Boolean(document.getElementById('modal-custom-check')?.checked);
+      const customName = document.getElementById('modal-custom-name')?.value.trim() || '';
+      const customMatric = document.getElementById('modal-custom-matric')?.value.trim() || '';
+
+      const unitPrice = prod.price + (isCustom ? 5.0 : 0.0);
+      const detailText = [
+        size,
+        isCustom ? `Custom: ${customName || 'Name'} / ${customMatric || 'ID'}` : ''
+      ].filter(Boolean).join(' • ');
+
+      addCartItem({
+        ...prod,
+        price: unitPrice,
+        detailText
+      });
+
+      closeProductModal();
+
+      if (goToPayment) {
+        openCartDrawer();
+        const checkoutForm = document.getElementById('checkout-form');
+        if (checkoutForm) {
+          checkoutForm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').classList.add('is-hidden');
+    }
+
+    /* Size Calculator & Size Guide Pop-Up */
+    function openSizeCalculatorModal() {
+      document.getElementById('size-guide-body').innerHTML = `
+        <p class="hero-subtitle">Enter your height (cm) and weight (kg) to calculate your recommended jersey/jacket size:</p>
+        <div class="calc-inputs-row">
+          <label class="field-group">
+            <span>Height (cm)</span>
+            <input id="size-height-cm" type="number" class="input-control" value="168" min="130" max="215" oninput="calculateRecommendedSize()" />
+          </label>
+          <label class="field-group">
+            <span>Weight (kg)</span>
+            <input id="size-weight-kg" type="number" class="input-control" value="62" min="35" max="150" oninput="calculateRecommendedSize()" />
+          </label>
+          <label class="field-group">
+            <span>Preferred Fit</span>
+            <select id="size-fit-pref" class="select-control" onchange="calculateRecommendedSize()">
+              <option value="regular">Regular Fit</option>
+              <option value="relaxed">Relaxed / Oversized (+1 size)</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="size-calc-result" class="size-result-box"></div>
+
+        <table class="size-table">
+          <thead>
+            <tr><th>Size</th><th>Chest (in)</th><th>Length (in)</th><th>Suggested Weight</th></tr>
+          </thead>
+          <tbody>
+            ${SIZE_CHART.map(row => `
+              <tr>
+                <td><strong>${row.size}</strong></td>
+                <td>${row.chestIn}"</td>
+                <td>${row.lengthIn}"</td>
+                <td>Up to ${row.maxWeightKg} kg</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      calculateRecommendedSize();
+      document.getElementById('size-guide-modal').classList.remove('is-hidden');
+    }
+
+    function calculateRecommendedSize() {
+      const h = parseFloat(document.getElementById('size-height-cm')?.value || '168');
+      const w = parseFloat(document.getElementById('size-weight-kg')?.value || '62');
+      const fit = document.getElementById('size-fit-pref')?.value || 'regular';
+      const outEl = document.getElementById('size-calc-result');
+      if (!outEl) return;
+
+      let idx = 0;
+      if (w > 90 || h > 186) idx = 5;
+      else if (w > 78 || h > 180) idx = 4;
+      else if (w > 68 || h > 174) idx = 3;
+      else if (w > 58 || h > 165) idx = 2;
+      else if (w > 50 || h > 156) idx = 1;
+      else idx = 0;
+
+      if (fit === 'relaxed' && idx < SIZE_CHART.length - 1) {
+        idx += 1;
+      }
+
+      const rec = SIZE_CHART[idx];
+      outEl.innerHTML = `
+        <div>Recommended Size: <strong class="accent-text">${rec.size}</strong></div>
+        <div class="footer-meta">Chest: ${rec.chestIn}" • Length: ${rec.lengthIn}" • Fit: ${fit === 'relaxed' ? 'Relaxed' : 'Regular'}</div>
+      `;
+    }
+
+    function closeSizeCalculatorModal() {
+      document.getElementById('size-guide-modal').classList.add('is-hidden');
+    }
+
+    /* Chat with AI Pop-Up Modal */
+    function openAiChatModal() {
+      initAiChat();
+      document.getElementById('ai-chat-modal').classList.remove('is-hidden');
+    }
+
+    function closeAiChatModal() {
+      document.getElementById('ai-chat-modal').classList.add('is-hidden');
+    }
+
+    function initAiChat() {
+      const logEl = document.getElementById('ai-chat-log');
+      if (!logEl || logEl.children.length > 0) return;
+      appendAiMessage('ai', 'Hi! I am your PMFKI-KAL Merch AI Assistant. Tell me your budget (e.g. "under RM80") or what you need (jersey, lanyard, corporate or varsity jacket) and I will suggest a bundle.');
+    }
+
+    function appendAiMessage(sender, htmlContent) {
+      const logEl = document.getElementById('ai-chat-log');
+      if (!logEl) return;
+      const bubble = document.createElement('div');
+      bubble.className = `ai-msg ai-msg-${sender}`;
+      bubble.innerHTML = htmlContent;
+      logEl.appendChild(bubble);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function sendAiPrompt(text) {
+      const inputEl = document.getElementById('ai-prompt-input');
+      if (inputEl) inputEl.value = text;
+      runAiAssistant(text);
+    }
+
+    function handleAiChatSubmit(event) {
+      event.preventDefault();
+      const inputEl = document.getElementById('ai-prompt-input');
+      if (!inputEl) return;
+      const prompt = inputEl.value.trim();
+      if (!prompt) return;
+      inputEl.value = '';
+      runAiAssistant(prompt);
+    }
+
+    function runAiAssistant(prompt) {
+      appendAiMessage('user', escapeHtml(prompt));
+      const lower = prompt.toLowerCase();
+
+      const budgetMatch = lower.match(/(\d+(?:\.\d+)?)/);
+      const maxBudget = budgetMatch ? parseFloat(budgetMatch[1]) : null;
+
+      const scored = PRODUCTS.map(p => {
+        let score = p.rating * 10;
+        p.tags.forEach(tag => {
+          if (lower.includes(tag)) score += 30;
+        });
+        if (lower.includes(p.name.toLowerCase())) score += 40;
+        return { p, score };
+      }).sort((a, b) => b.score - a.score);
+
+      const picks = [];
+      let sum = 0;
+      for (const entry of scored) {
+        if (maxBudget === null || sum + entry.p.price <= maxBudget) {
+          picks.push(entry.p);
+          sum += entry.p.price;
+        }
+        if (picks.length === 2) break;
+      }
+
+      if (picks.length === 0) {
+        const cheapest = [...PRODUCTS].sort((a, b) => a.price - b.price)[0];
+        picks.push(cheapest);
+        sum = cheapest.price;
+      }
+
+      const discount = picks.length >= 2 ? sum * 0.10 : 0;
+      const finalPrice = sum - discount;
+
+      const itemsHtml = picks.map(item => `<li>${item.name} — <strong>RM ${item.price.toFixed(2)}</strong></li>`).join('');
+      const budgetNote = maxBudget !== null ? ` within your <strong>RM ${maxBudget.toFixed(2)}</strong> budget` : '';
+
+      appendAiMessage('ai', `
+        <div>Recommended combo${budgetNote}:</div>
+        <ul class="ai-rec-list">${itemsHtml}</ul>
+        <div>Total after 10% bundle discount: <strong>RM ${finalPrice.toFixed(2)}</strong></div>
+      `);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function updateCartBadge() {
+      const badge = document.getElementById('cart-count');
+      const totalQty = cart.reduce((sum, item) => sum + item.quantity, 0);
+      if (badge) badge.textContent = String(totalQty);
+    }
+
+    function renderCartDrawer() {
+      const listEl = document.getElementById('cart-items-list');
+      const sumEl = document.getElementById('cart-summary');
+      if (!listEl || !sumEl) return;
+
+      if (cart.length === 0) {
+        listEl.innerHTML = '<p class="footer-meta">Your cart is empty.</p>';
+        sumEl.innerHTML = '';
+        return;
+      }
+
+      listEl.innerHTML = cart.map((item, idx) => `
+        <div class="cart-item-row">
+          <div>
+            <div><strong>${idx + 1}. ${item.name}</strong></div>
+            <div class="footer-meta">${escapeHtml(item.detailText || '')}</div>
+          </div>
+          <div class="cart-item-actions">
+            <div class="qty-control-group">
+              <button type="button" class="qty-btn" onclick="updateCartItemQuantity(${idx}, -1)" aria-label="Decrease quantity of ${escapeHtml(item.name)}">-</button>
+              <span class="qty-value">${item.quantity}</span>
+              <button type="button" class="qty-btn" onclick="updateCartItemQuantity(${idx}, 1)" aria-label="Increase quantity of ${escapeHtml(item.name)}">+</button>
+            </div>
+            <strong>RM ${(item.price * item.quantity).toFixed(2)}</strong>
+          </div>
+        </div>
+      `).join('');
+
+      const totalQty = cart.reduce((acc, item) => acc + item.quantity, 0);
+      const subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+      const discount = totalQty >= 2 ? subtotal * 0.10 : 0;
+      const total = subtotal - discount;
+
+      sumEl.innerHTML = `
+        <div>Subtotal: RM ${subtotal.toFixed(2)}</div>
+        ${discount > 0 ? `<div class="discount-text">10% Bundle Discount: -RM ${discount.toFixed(2)}</div>` : ''}
+        <strong>Total: RM ${total.toFixed(2)}</strong>
+      `;
+    }
+
+    function placeOrder(event) {
+      event.preventDefault();
+      if (cart.length === 0) return;
+
+      const name = document.getElementById('checkout-name').value.trim();
+      const matric = document.getElementById('checkout-matric').value.trim();
+      const pickup = document.getElementById('checkout-pickup').value;
+      const payment = document.getElementById('checkout-payment').value;
+
+      cart.forEach(item => {
+        if (item.id) purchasedProductIds.add(item.id);
+      });
+
+      const totalQty = cart.reduce((acc, item) => acc + item.quantity, 0);
+      const subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+      const discount = totalQty >= 2 ? subtotal * 0.10 : 0;
+      const total = subtotal - discount;
+      const orderId = 'PMFKI-2026-' + Math.floor(200 + Math.random() * 799);
+
+      ORDERS_DB[orderId] = {
+        orderId,
+        buyerName: name,
+        matricId: matric,
+        pickupLocation: pickup,
+        total,
+        stageIndex: 1
+      };
+
+      const receiptEl = document.getElementById('order-receipt-box');
+      receiptEl.classList.remove('is-hidden');
+      receiptEl.innerHTML = `
+        <strong>Order Confirmed: ${escapeHtml(orderId)}</strong><br/>
+        Buyer: ${escapeHtml(name)} (${escapeHtml(matric)})<br/>
+        Pickup: ${escapeHtml(pickup)} • ${escapeHtml(payment)}<br/>
+        Total Paid: <strong>RM ${total.toFixed(2)}</strong>
+      `;
+
+      cart = [];
+      updateCartBadge();
+      renderCartDrawer();
+    }
+
+    function trackOrderLookup() {
+      const inputEl = document.getElementById('track-order-input');
+      const outEl = document.getElementById('track-order-result');
+      if (!inputEl || !outEl) return;
+
+      const id = inputEl.value.trim().toUpperCase();
+      const order = ORDERS_DB[id];
+      if (!order) {
+        outEl.innerHTML = `Order <code>${escapeHtml(id)}</code> not found. Try <code>PMFKI-2026-104</code>.`;
+        return;
+      }
+
+      const steps = [
+        'Order Received',
+        'Student ID & Payment Verified',
+        'Batch Production',
+        'Ready for Campus Pickup'
+      ];
+
+      outEl.innerHTML = `
+        <div><strong>Order ID:</strong> <span class="inline-code">${escapeHtml(order.orderId)}</span></div>
+        <div><strong>Buyer:</strong> ${escapeHtml(order.buyerName)} (${escapeHtml(order.matricId)})</div>
+        <div><strong>Pickup:</strong> ${escapeHtml(order.pickupLocation)} • <strong>Total:</strong> RM ${order.total.toFixed(2)}</div>
+        <ul class="ai-rec-list">
+          ${steps.map((s, i) => `<li>${i <= order.stageIndex ? '✓' : '○'} ${s}</li>`).join('')}
+        </ul>
+      `;
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll('.view-panel').forEach(panel => panel.classList.add('is-hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('is-hidden');
+
+      document.querySelectorAll('.nav-pill[data-view-trigger]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.getAttribute('data-view-trigger') === viewName);
+      });
+
+      if (viewName === 'track') {
+        trackOrderLookup();
+      }
+    }
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      const isLight = root.getAttribute('data-theme') === 'light';
+      const next = isLight ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      const label = document.getElementById('theme-label');
+      if (label) label.textContent = next === 'light' ? 'Light Mode' : 'Dark Mode';
+    }
+
+    function openCartDrawer() {
+      renderCartDrawer();
+      document.getElementById('cart-drawer').classList.remove('is-hidden');
+    }
+
+    function closeCartDrawer() {
+      document.getElementById('cart-drawer').classList.add('is-hidden');
+    }
+
+    renderCategoryFilters();
+    renderProducts();
+    trackOrderLookup();
+  </script>
+</body>
+</html>
